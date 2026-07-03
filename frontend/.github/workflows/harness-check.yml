@@ -1,0 +1,54 @@
+name: Harness Check
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main, develop ]
+
+jobs:
+  harness-check:
+    runs-on: ubuntu-latest
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+      
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: '22'
+        cache: 'npm'
+        
+    - name: Install dependencies
+      run: npm ci
+      
+    - name: Run build
+      run: npm run build
+      
+    - name: Verify spec directory
+      run: |
+        if [ ! -d "specs/" ]; then
+          echo "Error: specs/ directory missing"
+          exit 1
+        fi
+        
+    - name: Verify system spec
+      run: |
+        if [ ! -f "specs/system.md" ]; then
+          echo "Error: specs/system.md missing"
+          exit 1
+        fi
+        
+    - name: Verify AGENTS.md
+      run: |
+        if [ ! -f "agents/AGENTS.md" ]; then
+          echo "Error: agents/AGENTS.md missing"
+          exit 1
+        fi
+        
+    - name: Run verify scripts
+      run: |
+        chmod +x agents/tools/verify-build.sh
+        chmod +x agents/tools/verify-spec.sh
+        bash agents/tools/verify-spec.sh
